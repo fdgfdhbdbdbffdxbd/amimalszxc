@@ -1,0 +1,154 @@
+{
+  "info": {
+    "name": "Ветеринарная клиника: проверка интерфейса HTTP",
+    "description": "Локальный проверочный сценарий для учебной базы. Заполните в Postman локальные переменные clientEmail и clientPassword после seed-demo. Разрешите локальное сохранение cookie; пароли в коллекции отсутствуют. Запустите запросы по порядку.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "clientEmail",
+      "value": "client@demo.invalid"
+    },
+    {
+      "key": "clientPassword",
+      "value": ""
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Состояние сервиса",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Приложение и БД готовы\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('ok'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Получить форму входа и CSRF",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const csrf = pm.response.text().match(/name=\"csrf_token\" value=\"([^\"]+)\"/);",
+              "pm.test(\"Получена форма входа с CSRF\", function () { pm.response.to.have.status(200); pm.expect(csrf).not.to.be.null; });",
+              "if (csrf) pm.collectionVariables.set(\"csrfToken\",csrf[1]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход клиента",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "csrf_token",
+              "value": "{{csrfToken}}"
+            },
+            {
+              "key": "email",
+              "value": "{{clientEmail}}"
+            },
+            {
+              "key": "password",
+              "value": "{{clientPassword}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Вход принят или выполнено перенаправление в карточки\", function () { const s=pm.response.code; pm.expect([200,302]).to.include(s); if (s===200) pm.expect(pm.response.text()).to.include('КАРТОТЕКА'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Карточка демонстрационного питомца",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/pets/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Карточка Марса видна владельцу\", function () { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.include('Марс'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Журнал недоступен клиенту",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/audit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Клиенту запрещено читать аудит\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Список заявок клиента",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/calls"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Страница заявок доступна клиенту\", function () { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.include('Вызовы врача на дом'); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

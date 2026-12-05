@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: clinic
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python setup_local.py}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://clinic:${POSTGRES_PASSWORD:?Run python setup_local.py}@db:5432/clinic
+      CLINIC_SECRET_KEY: ${CLINIC_SECRET_KEY:?Run python setup_local.py}
+      CLINIC_DATA_KEY: ${CLINIC_DATA_KEY:?Run python setup_local.py}
+      CLINIC_HISTORY_HMAC_KEY: ${CLINIC_HISTORY_HMAC_KEY:?Run python setup_local.py}
+      CLINIC_LOCAL_HTTP: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: ["sh","-ec","flask --app clinic init-db && exec gunicorn --worker-class gthread --workers 2 --threads 2 --bind 0.0.0.0:8000 'clinic:create_app()'"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+volumes:
+  pgdata:

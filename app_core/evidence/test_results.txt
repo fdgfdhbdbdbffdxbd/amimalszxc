@@ -1,0 +1,4 @@
+postgres (PostgreSQL) 16.2
+Python 3.12.16
+...........................                                              [100%]
+27 passed in 9.31s

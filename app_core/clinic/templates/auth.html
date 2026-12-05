@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block content %}<div class="card narrow"><p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><h1>{{'Регистрация' if register else 'Вход'}}</h1>
+<form method="post" class="fields">{{csrf()}}{% if register %}<label>Имя<input name="display_name" maxlength="120" required autocomplete="name"></label>{% endif %}
+<label>Электронная почта<input type="email" name="email" maxlength="254" required autocomplete="username"></label>
+{% if register %}<label>Телефон (необязательно)<input type="tel" name="phone" maxlength="32" autocomplete="tel"></label>{% endif %}
+<label>Пароль<input type="password" name="password" maxlength="128" {% if register %}minlength="12"{% endif %} required autocomplete="{{'new-password' if register else 'current-password'}}"></label>
+{% if register %}<small>Пароль должен содержать не менее 12 символов.</small>{% endif %}<button>{{'Создать аккаунт' if register else 'Войти'}}</button></form></div>{% endblock %}
